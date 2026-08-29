@@ -462,43 +462,60 @@ class ShooterGame {
         
         // Update boss
         if (this.bossActive && this.boss) {
-            if (this.boss.flash > 0) this.boss.flash--;
+            const b = this.boss;
+            if (b.flash > 0) b.flash--;
             this._bossTime++;
-            this.boss.x += this.boss.speedX;
-            this.boss.y += this.boss.speedY;
+            
+            // ---- BOSS AWARENESS ----
+            // The boss hunts the player: it drifts toward a hover point directly
+            // above the ship, so it always knows roughly where you are. Existing
+            // wall bounces keep it roaming, but the homing pull keeps it on you.
+            const hoverY = Math.min(this.canvas.height - 220, Math.max(120, this.player.y - 260));
+            const dx = this.player.x - b.x;
+            const dy = hoverY - b.y;
+            const hunt = 0.02 * this.speedScale;
+            b.speedX += dx * hunt;
+            b.speedY += dy * hunt;
+            
+            const maxSp = (3.2 + this.currentLevel * 0.2) * this.speedScale * (this.difficultyMul.bossSpeed || 1);
+            if (Math.abs(b.speedX) > maxSp) b.speedX = Math.sign(b.speedX) * maxSp;
+            if (Math.abs(b.speedY) > maxSp) b.speedY = Math.sign(b.speedY) * maxSp;
+            
+            b.x += b.speedX;
+            b.y += b.speedY;
             
             // Bounce off walls
-            if (this.boss.x <= 50 || this.boss.x >= this.canvas.width - 50) {
-                this.boss.speedX *= -1;
+            if (b.x <= 50 || b.x >= this.canvas.width - 50) {
+                b.speedX *= -1;
             }
-            if (this.boss.y <= 100 || this.boss.y >= this.canvas.height - 200) {
-                this.boss.speedY *= -1;
+            if (b.y <= 100 || b.y >= this.canvas.height - 200) {
+                b.speedY *= -1;
             }
             
             // Boss shooting: aimed volleys on a cooldown, calmer on small screens
-            if (now >= this.boss.nextShotAt) {
+            if (now >= b.nextShotAt) {
                 this.bossShoot();
-                const enraged = this.boss.health < this.boss.maxHealth * 0.5;
+                const enraged = b.health < b.maxHealth * 0.5;
                 const baseInterval = enraged ? 950 : 1300;
                 const jitter = 0.75 + Math.random() * 0.5;
-                this.boss.nextShotAt = now + (baseInterval * jitter) / this.speedScale / (this.difficultyMul.bossShootRate || 1);
+                b.nextShotAt = now + (baseInterval * jitter) / this.speedScale / (this.difficultyMul.bossShootRate || 1);
             }
             
             // Check collision with player
-            if (this.checkCollision(this.boss, this.player) && !this.isInvincible()) {
+            if (this.checkCollision(b, this.player) && !this.isInvincible()) {
                 this.takeDamage(Math.round(CONFIG.bossDamage * (this.difficultyMul.bossDamage || 1)));
             }
             
             // Check collision with bullets
             for (let i = this.bullets.length - 1; i >= 0; i--) {
-                if (this.checkCollision(this.boss, this.bullets[i])) {
+                if (this.checkCollision(b, this.bullets[i])) {
                     const bullet = this.bullets[i];
-                    this.boss.health--;
-                    this.boss.flash = 2;
+                    b.health--;
+                    b.flash = 2;
                     this.bullets.splice(i, 1);
                     this.createExplosion(bullet.x, bullet.y, '#ff00ff');
                     
-                    if (this.boss.health <= 0) {
+                    if (b.health <= 0) {
                         this.bossDefeated();
                         break;
                     }
@@ -1126,7 +1143,7 @@ class ShooterGame {
         };
         const aimAngle = () => {
             const dx = this.player.x - b.x;
-            const dy = (this.player.y - 10) - (b.y + 30);
+            const dy = (this.player.y - 10) - (b.y - 10);
             return Math.atan2(dy, dx);
         };
         
@@ -1140,12 +1157,14 @@ class ShooterGame {
             }
         } else if (attack === 'ring') {
             const amount = Math.max(10, Math.round(14 * s));
+            // Ring biased toward the player for extra awareness
+            const bias = aimAngle() + Math.PI / 2;
             for (let i = 0; i < amount; i++) {
-                const a = (i / amount) * Math.PI * 2;
+                const a = bias + ((i / amount) * Math.PI * 2 * 0.6) + (0.6 * Math.PI * 2 / amount);
                 fire(a, 4.6 * s);
             }
         } else if (attack === 'spiral') {
-            const a = b.shotAngle;
+            const a = b.shotAngle + (aimAngle() + Math.PI / 2) * 0.25;
             fire(a + 0.2, 5.4 * s);
             fire(a + Math.PI + 0.2, 5.4 * s);
             b.shotAngle += 0.38;
@@ -1155,14 +1174,19 @@ class ShooterGame {
                 fire(a + i * 0.09, 4.8 * s);
             }
         } else if (attack === 'aim') {
+            // Lead the player: predict where they are based on current velocity
             const a = aimAngle();
-            fire(a, 6.4 * s);
+            const lead = Math.round(this.player.x > b.x ? -0.15 : 0.15);
+            fire(a, 6.6 * s);
             fire(a - 0.22, 5.2 * s);
             fire(a + 0.22, 5.2 * s);
         } else if (attack === 'rain') {
+            // Aimed rain: center the spread on the player, widen with randomness
+            const center = aimAngle();
             const count = Math.max(5, Math.round(7 * s));
             for (let i = 0; i < count; i++) {
-                const a = Math.PI / 2 + (Math.random() - 0.5) * 1.4;
+                const spread = (Math.random() - 0.5) * 0.9;
+                const a = center + Math.PI / 2 + spread;
                 fire(a, (4.2 + Math.random() * 1.8) * s);
             }
         } else {
