@@ -432,7 +432,17 @@ class ShooterGame {
         // Update enemies
         this.enemies = this.enemies.filter(enemy => {
             enemy.y += enemy.speed;
+            
+            // Hunt the player: steer horizontally toward their X so a player
+            // camping a corner still gets chased down. Lateral speed is capped
+            // near the descent speed so it's beatable, but never ignorable.
+            if (enemy.hunt > 0) {
+                const dx = this.player.x - enemy.x;
+                const maxLat = enemy.speed * 1.35;
+                enemy.x += Math.max(-maxLat, Math.min(maxLat, dx * enemy.hunt));
+            }
             enemy.x += Math.sin(enemy.y * 0.05) * enemy.wobble;
+            
             if (enemy.flash > 0) enemy.flash--;
             
             // Check collision with player
@@ -1003,6 +1013,12 @@ class ShooterGame {
         const type = level.enemyType || 'basic';
         const m = this.difficultyMul;
         
+        // How aggressively this enemy type chases the player's position.
+        // This is the horizontal steering rate (proportion of distance per
+        // frame toward the player). High = corners don't save you.
+        const huntMap = { smart: 0.06, elite: 0.05, mothership: 0.05, basic: 0.04, variable: 0.045, function: 0.045, pattern: 0.03, bug: 0.035 };
+        const hunt = (huntMap[type] ?? 0.04) * (1 + this.currentLevel * 0.05);
+        
         this.enemies.push({
             x: Math.random() * (this.canvas.width - 60) + 30,
             y: this.hudHeight - 60,
@@ -1011,6 +1027,7 @@ class ShooterGame {
             wobble: type === 'pattern' ? 3 : 1,
             color: level.color || '#ff6b6b',
             type: type,
+            hunt: hunt,
             flash: 0
         });
     }
@@ -1128,9 +1145,11 @@ class ShooterGame {
         const b = this.boss;
         const s = this.speedScale;
         const attack = b.attack || 'spread';
-        const tgtY = b.y + 60;
         
-        // projectile helper: angle downward-forward
+        // projectile helper: velocity split from the true aim angle.
+        // bullet.vx is horizontal velocity (positive = right),
+        // bullet.speed is vertical velocity (positive = down, since the
+        // update loop does bullet.y += bullet.speed).
         const bSpeed = this.difficultyMul.enemyBulletSpeed || 1;
         const fire = (angle, speed) => {
             this.enemyBullets.push({
@@ -1141,32 +1160,35 @@ class ShooterGame {
                 isEnemy: true
             });
         };
+        // Exact aim at the player's center, from the projectile origin.
         const aimAngle = () => {
             const dx = this.player.x - b.x;
-            const dy = (this.player.y - 10) - (b.y - 10);
+            const dy = this.player.y - (b.y + 30);
             return Math.atan2(dy, dx);
         };
         
         if (attack === 'spread') {
+            // Fan centered exactly on the player
             const count = Math.max(3, Math.round(5 * s));
             const fan = 1.5 * s;
-            const base = aimAngle() + Math.PI / 2;
+            const base = aimAngle();
             for (let i = -(count - 1) / 2; i <= (count - 1) / 2; i++) {
                 const a = base + (i / (count - 1)) * fan;
                 fire(a, 5 * s);
             }
         } else if (attack === 'ring') {
+            // Full ring + a direct aimed shot so it always threatens the player
             const amount = Math.max(10, Math.round(14 * s));
-            // Ring biased toward the player for extra awareness
-            const bias = aimAngle() + Math.PI / 2;
             for (let i = 0; i < amount; i++) {
-                const a = bias + ((i / amount) * Math.PI * 2 * 0.6) + (0.6 * Math.PI * 2 / amount);
+                const a = (i / amount) * Math.PI * 2;
                 fire(a, 4.6 * s);
             }
+            fire(aimAngle(), 6.2 * s);
         } else if (attack === 'spiral') {
-            const a = b.shotAngle + (aimAngle() + Math.PI / 2) * 0.25;
-            fire(a + 0.2, 5.4 * s);
-            fire(a + Math.PI + 0.2, 5.4 * s);
+            // Rotating spiral, axis locked onto the player
+            const a = aimAngle() + b.shotAngle;
+            fire(a, 5.4 * s);
+            fire(a + Math.PI, 5.4 * s);
             b.shotAngle += 0.38;
         } else if (attack === 'snake') {
             const a = aimAngle();
@@ -1174,20 +1196,18 @@ class ShooterGame {
                 fire(a + i * 0.09, 4.8 * s);
             }
         } else if (attack === 'aim') {
-            // Lead the player: predict where they are based on current velocity
+            // Triple aimed burst straight at the player
             const a = aimAngle();
-            const lead = Math.round(this.player.x > b.x ? -0.15 : 0.15);
-            fire(a, 6.6 * s);
+            fire(a, 6.8 * s);
             fire(a - 0.22, 5.2 * s);
             fire(a + 0.22, 5.2 * s);
         } else if (attack === 'rain') {
-            // Aimed rain: center the spread on the player, widen with randomness
+            // Aimed rain: widescreen of shots centered on the player
             const center = aimAngle();
             const count = Math.max(5, Math.round(7 * s));
             for (let i = 0; i < count; i++) {
-                const spread = (Math.random() - 0.5) * 0.9;
-                const a = center + Math.PI / 2 + spread;
-                fire(a, (4.2 + Math.random() * 1.8) * s);
+                const spread = (Math.random() - 0.5) * 0.75;
+                fire(center + spread, (4.2 + Math.random() * 1.8) * s);
             }
         } else {
             fire(aimAngle(), 5 * s);
