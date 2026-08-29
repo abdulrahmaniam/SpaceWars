@@ -17,6 +17,7 @@ const Game = {
     achievements: [],
     lastRun: null,
     lockAchievementSave: false,
+    difficulty: 'easy',
 
     init() {
         AudioSystem.init();
@@ -32,6 +33,7 @@ const Game = {
         this.loadGame();
         this.updateMainMenu();
         this.renderShipSelector();
+        this.renderDifficultySelector();
         this.setupEventListeners();
         this.updatePlanetStatus();
     },
@@ -44,7 +46,7 @@ const Game = {
             ship: document.getElementById('ship-name')
         };
         
-        if (els.commander) els.commander.textContent = config.commanderName || 'Ariba Zaheer';
+        if (els.commander) els.commander.textContent = config.commanderName || 'Peacelover3';
         if (els.squad) els.squad.textContent = config.squadName || 'Warbringers';
         if (els.ship) els.ship.textContent = config.shipName || 'Urran Khatola';
     },
@@ -116,6 +118,7 @@ const Game = {
     startLevel(levelId) {
         this.currentLevel = levelId;
         this.isPaused = false;
+        this.clearOverlays();
         
         this.closePuzzle();
         this.hideAllScreens();
@@ -164,6 +167,7 @@ const Game = {
         this.updatePlanetStatus();
         this.saveGame();
         this.renderShipSelector();
+        this.renderDifficultySelector();
     },
 
     showPuzzleScreen() {
@@ -209,24 +213,29 @@ const Game = {
         
         this.evaluateAchievements();
         this.saveGame();
-        this.quitToMenu();
-        
-        if (this.currentLevel < LEVELS.length - 1) {
-            this.currentLevel++;
-            setTimeout(() => this.showBriefing(this.currentLevel), 500);
-        } else {
-            this.showVictoryComplete();
-        }
-        
-        this.updatePlanetStatus();
+
+        this.playVictoryAnimation(() => {
+            this.clearOverlays();
+            this.quitToMenu();
+            if (this.currentLevel < LEVELS.length - 1) {
+                this.currentLevel++;
+                setTimeout(() => this.showBriefing(this.currentLevel), 500);
+            } else {
+                this.showVictoryComplete();
+            }
+            this.updatePlanetStatus();
+        });
     },
 
     handleLevelLoss() {
-        if (this.currentLevel === 0) {
-            this.showGameOver(true);
-        } else {
-            this.handleRetreat();
-        }
+        this.playDeathAnimation(() => {
+            this.clearOverlays();
+            if (this.currentLevel === 0) {
+                this.showGameOver(true);
+            } else {
+                this.handleRetreat();
+            }
+        });
     },
 
     handleRetreat() {
@@ -430,6 +439,44 @@ const Game = {
         if (this.shooter) this.shooter.useBomb();
     },
 
+    renderDifficultySelector() {
+        const container = document.getElementById('difficulty-options');
+        const descEl = document.getElementById('difficulty-desc');
+        if (!container) return;
+        container.innerHTML = '';
+        const presets = CONFIG.difficulties;
+        Object.keys(presets).forEach(key => {
+            const p = presets[key];
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'difficulty-option' + (key === this.difficulty ? ' selected' : '');
+            btn.innerHTML = `<span class="diff-icon">${p.icon}</span><span class="diff-name">${p.name}</span>`;
+            btn.addEventListener('click', () => this.selectDifficulty(key));
+            container.appendChild(btn);
+        });
+        this.updateDifficultyDesc();
+    },
+
+    selectDifficulty(key) {
+        if (!CONFIG.difficulties[key]) return;
+        this.difficulty = key;
+        this.renderDifficultySelector();
+        this.saveGame();
+    },
+
+    updateDifficultyDesc() {
+        const descEl = document.getElementById('difficulty-desc');
+        if (!descEl) return;
+        const p = CONFIG.difficulties[this.difficulty];
+        if (!p) return;
+        descEl.textContent = p.desc;
+        descEl.classList.toggle('brutal', this.difficulty === 'impossible');
+    },
+
+    getDifficulty() {
+        return CONFIG.difficulties[this.difficulty] || CONFIG.difficulties.easy;
+    },
+
     saveGame() {
         const saveData = {
             conqueredPlanets: this.conqueredPlanets,
@@ -438,7 +485,8 @@ const Game = {
             selectedShip: this.selectedShip,
             stats: this.stats,
             unlockedMessages: this.unlockedMessages,
-            achievements: this.achievements
+            achievements: this.achievements,
+            difficulty: this.difficulty
         };
         localStorage.setItem(CONFIG.saveKey, JSON.stringify(saveData));
     },
@@ -454,6 +502,7 @@ const Game = {
             if (data.stats) this.stats = Object.assign(this.stats, data.stats);
             this.unlockedMessages = data.unlockedMessages || [];
             this.achievements = data.achievements || [];
+            if (data.difficulty && CONFIG.difficulties[data.difficulty]) this.difficulty = data.difficulty;
         }
     },
 
@@ -517,6 +566,39 @@ const Game = {
         this._toastTimer = setTimeout(() => {
             toast.classList.remove('shown');
         }, 2600);
+    },
+
+    // Death / Victory cinematic overlays ------------------------------------
+
+    playDeathAnimation(callback) {
+        const overlay = document.getElementById('death-overlay');
+        if (!overlay) { if (callback) callback(); return; }
+        overlay.classList.remove('shown');
+        void overlay.offsetWidth;
+        overlay.classList.add('shown');
+        clearTimeout(this._deathTimer);
+        this._deathTimer = setTimeout(() => {
+            if (callback) callback();
+        }, 1700);
+    },
+
+    playVictoryAnimation(callback) {
+        const overlay = document.getElementById('victory-overlay');
+        if (!overlay) { if (callback) callback(); return; }
+        overlay.classList.remove('shown');
+        void overlay.offsetWidth;
+        overlay.classList.add('shown');
+        clearTimeout(this._victoryTimer);
+        this._victoryTimer = setTimeout(() => {
+            if (callback) callback();
+        }, 1700);
+    },
+
+    clearOverlays() {
+        const d = document.getElementById('death-overlay');
+        if (d) d.classList.remove('shown');
+        const v = document.getElementById('victory-overlay');
+        if (v) v.classList.remove('shown');
     }
 };
 

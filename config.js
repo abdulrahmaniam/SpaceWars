@@ -28,12 +28,77 @@ const CONFIG = {
     puzzleAttempts: 3,
     hintPenalty: 200,
 
+    // Difficulty presets. Each scales the whole game.
+    // easy   = the original, gentle experience
+    // medium = a real step up: tougher, faster, meaner bosses
+    // impossible = brutally hard
+    difficulties: {
+        easy: {
+            name: 'EASY',
+            icon: '🛡️',
+            desc: 'The original gentle run. Perfect for learning the ropes.',
+            // 1.0 = current (baseline) values, everything multiplies from here
+            enemySpeed: 1.0,
+            enemyHealth: 1.0,
+            enemySpawnRate: 1.0,
+            enemiesPerWave: 7,
+            wavesBeforeBoss: 3,
+            enemyDamage: 1.0,
+            enemyBulletSpeed: 1.0,
+            bossHealth: 1.0,
+            bossSpeed: 1.0,
+            bossShootRate: 1.0,   // 1.0 = baseline interval; higher = MORE often
+            bossDamage: 1.0,
+            playerHealth: 1.0,
+            powerupChance: 1.0,
+            bombCount: 1
+        },
+        medium: {
+            name: 'MEDIUM',
+            icon: '⚔️',
+            desc: 'A step up. Enemies are tougher, deadlier, and bosses fight back harder.',
+            enemySpeed: 1.35,
+            enemyHealth: 1.5,
+            enemySpawnRate: 0.75,
+            enemiesPerWave: 9,
+            wavesBeforeBoss: 4,
+            enemyDamage: 1.4,
+            enemyBulletSpeed: 1.25,
+            bossHealth: 1.5,
+            bossSpeed: 1.15,
+            bossShootRate: 1.3,
+            bossDamage: 1.5,
+            playerHealth: 1.0,
+            powerupChance: 1.0,
+            bombCount: 1
+        },
+        impossible: {
+            name: 'IMPOSSIBLE',
+            icon: '☠️',
+            desc: 'Genuinely brutal. Fast, relentless enemies, tanky bosses, and paper-thin hope.',
+            enemySpeed: 1.8,
+            enemyHealth: 2.2,
+            enemySpawnRate: 0.55,
+            enemiesPerWave: 12,
+            wavesBeforeBoss: 5,
+            enemyDamage: 1.8,
+            enemyBulletSpeed: 1.5,
+            bossHealth: 2.2,
+            bossSpeed: 1.3,
+            bossShootRate: 1.6,
+            bossDamage: 2.0,
+            playerHealth: 1.0,
+            powerupChance: 0.75,
+            bombCount: 1
+        }
+    },
+
     // Save key
     saveKey: 'codeDefenderSave',
 
     // Player configuration (customizable)
     playerConfig: {
-        commanderName: 'Ariba Zaheer',
+        commanderName: 'Peacelover3',
         squadName: 'Warbringers',
         shipName: 'Urran Khatola'
     }
@@ -59,7 +124,7 @@ const LEVELS = [
         description: "Our home planet! The aliens are attacking Earth first. You must defend it at all costs!",
         briefing: `
             <h3 style="color: #4a9eff;">🌍 EARTH - Mission 1: Sequencing</h3>
-            <p><strong>Commander:</strong> Ariba Zaheer</p>
+            <p><strong>Commander:</strong> Peacelover3</p>
             <p><strong>Squad:</strong> Warbringers</p>
             <p><strong>Ship:</strong> Urran Khatola</p>
             <p><strong>Mission:</strong> Defend Earth from the initial alien invasion!</p>
@@ -91,7 +156,7 @@ const LEVELS = [
         description: "The darkest known planet! Aliens use repeating attack patterns here!",
         briefing: `
             <h3 style="color: #ff6b6b;">🌑 TrES-2b - Mission 2: Loops</h3>
-            <p><strong>Commander:</strong> Ariba Zaheer</p>
+            <p><strong>Commander:</strong> Peacelover3</p>
             <p><strong>Squad:</strong> Warbringers</p>
             <p><strong>Mission:</strong> Conquer your first alien planet!</p>
             <p><strong>Programming Concept - Loops:</strong> Repeat actions without writing the same code over and over!</p>
@@ -126,7 +191,7 @@ for i in range(3):
         description: "The Red Planet! Smart decisions matter in this jungle world!",
         briefing: `
             <h3 style="color: #c1440e;">🔴 MARS - Mission 3: Conditions (If/Else)</h3>
-            <p><strong>Commander:</strong> Ariba Zaheer</p>
+            <p><strong>Commander:</strong> Peacelover3</p>
             <p><strong>Squad:</strong> Warbringers</p>
             <p><strong>Mission:</strong> Make the right decisions to conquer Mars!</p>
             <p><strong>Programming Concept - Conditions:</strong> Make decisions in your code based on different situations!</p>
@@ -159,7 +224,7 @@ else:
         description: "Ice giant! Full of stored energy variables!",
         briefing: `
             <h3 style="color: #4fd0e7;">🔵 URANUS - Mission 4: Variables</h3>
-            <p><strong>Commander:</strong> Ariba Zaheer</p>
+            <p><strong>Commander:</strong> Peacelover3</p>
             <p><strong>Squad:</strong> Warbringers</p>
             <p><strong>Mission:</strong> Capture the energy variables of Uranus!</p>
             <p><strong>Programming Concept - Variables:</strong> Store and remember values for later use!</p>
@@ -193,7 +258,7 @@ enemy_count = enemy_count - 1
         description: "Ringed beauty! Reusable code is key to breaking through!",
         briefing: `
             <h3 style="color: #ead6b8;">🪐 SATURN - Mission 5: Functions</h3>
-            <p><strong>Commander:</strong> Ariba Zaheer</p>
+            <p><strong>Commander:</strong> Peacelover3</p>
             <p><strong>Squad:</strong> Warbringers</p>
             <p><strong>Mission:</strong> Break through Saturn's ring defenses!</p>
             <p><strong>Programming Concept - Functions:</strong> Reusable blocks of code that perform specific tasks!</p>
@@ -228,7 +293,7 @@ shoot_enemy(alien2)
         description: "Binary star system! Glitched enemy behavior detected!",
         briefing: `
             <h3 style="color: #ffdfba;">⭐ ALPHA CENTAURI A - Mission 6: Debugging</h3>
-            <p><strong>Commander:</strong> Ariba Zaheer</p>
+            <p><strong>Commander:</strong> Peacelover3</p>
             <p><strong>Squad:</strong> Warbringers</p>
             <p><strong>Mission:</strong> Find and fix the bugs in this corrupted zone!</p>
             <p><strong>Programming Concept - Debugging:</strong> Finding and fixing errors in code!</p>
@@ -263,7 +328,7 @@ prnt("Hello")  # Should be print()
         description: "Circumbinary planet! The final stand before their homeworld!",
         briefing: `
             <h3 style="color: #b8860b;">🌟 KEPLER-16b - Mission 7: Advanced Logic</h3>
-            <p><strong>Commander:</strong> Ariba Zaheer</p>
+            <p><strong>Commander:</strong> Peacelover3</p>
             <p><strong>Squad:</strong> Warbringers</p>
             <p><strong>Mission:</strong> The penultimate battle!</p>
             <p><strong>All Concepts Combined:</strong> You'll need everything you've learned!</p>
@@ -294,7 +359,7 @@ prnt("Hello")  # Should be print()
         description: "The Alien Homeworld! End the threat once and for all!",
         briefing: `
             <h3 style="color: #4b0082;">☠️ DRAUGR - Mission 8: FINAL BOSS</h3>
-            <p><strong>Commander:</strong> Ariba Zaheer</p>
+            <p><strong>Commander:</strong> Peacelover3</p>
             <p><strong>Squad:</strong> Warbringers</p>
             <p><strong>Mission:</strong> End the alien threat once and for all!</p>
             <p>This is it! The ultimate test of your programming knowledge!</p>

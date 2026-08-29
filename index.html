@@ -331,7 +331,11 @@
             position: relative;
             overflow: hidden;
             box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
-            padding-bottom: 14px;
+            /* padding-bottom: 14px; */
+            padding: 24px;
+    padding-bottom: 15px;
+    padding-top: 15px;
+  /* padding-bottom: 44px; */
         }
 
         button::before {
@@ -496,6 +500,153 @@
         .ship-name { font-family: 'Orbitron', sans-serif; font-size: 0.6rem; letter-spacing: 1px; color: #ccc; }
         .ship-option.selected .ship-name { color: #fff; }
         .ship-preview canvas { display: block; margin: 0 auto; }
+
+        /* Difficulty selector */
+        .difficulty-selector { margin: 8px 0 22px; text-align: center; }
+        .difficulty-selector h3 { color: var(--primary-color); font-size: 0.8rem; letter-spacing: 3px; margin-bottom: 12px; }
+        #difficulty-options { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .difficulty-option {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            background: rgba(255,255,255,0.04);
+            border: 2px solid rgba(255,255,255,0.15);
+            border-radius: 10px;
+            padding: 10px 16px;
+            cursor: pointer;
+            width: 150px !important;
+            box-shadow: none !important;
+            color: #ccc;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+        }
+        .difficulty-option::before { display: none; }
+        .difficulty-option .diff-icon { font-size: 1.4rem; }
+        .difficulty-option:hover { background: rgba(0,243,255,0.08); border-color: var(--primary-color); transform: none; }
+        .difficulty-option.selected { border-color: var(--secondary-color); box-shadow: 0 0 14px rgba(188,19,254,0.5) !important; background: rgba(188,19,254,0.12); color: #fff; }
+        .difficulty-desc { margin-top: 10px; font-size: 0.9rem; color: #aab; min-height: 1.2em; font-style: italic; }
+        .difficulty-desc.brutal { color: #ff6b6b; }
+
+        /* Death animation */
+        #death-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 55;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+        }
+        #death-overlay.shown { animation: death-in 0.35s ease both; pointer-events: auto; }
+        #death-overlay .death-ring { position: absolute; width: 60px; height: 60px; border: 4px solid var(--danger-color); border-radius: 50%; box-shadow: 0 0 30px rgba(255,42,42,0.8), inset 0 0 30px rgba(255,42,42,0.8); animation: death-ring 1.6s ease-out both; }
+        #death-overlay .death-flash { position: absolute; width: 100%; height: 100%; background: radial-gradient(circle, rgba(255,80,40,0.9), rgba(120,0,0,0.85)); animation: death-flash 1.7s ease-out both; }
+        #death-overlay .death-text {
+            position: relative;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.4rem;
+            font-weight: 900;
+            letter-spacing: 6px;
+            color: #ff4d4d;
+            text-shadow: 0 0 30px rgba(255,42,42,0.9);
+            animation: death-text 1.8s ease-out both;
+            z-index: 2;
+        }
+        #death-overlay .death-sub {
+            position: relative;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.1rem;
+            letter-spacing: 3px;
+            color: #ffb3b3;
+            margin-top: 10px;
+            z-index: 2;
+            animation: death-fade 2s ease-out both;
+        }
+        @keyframes death-in {
+            0% { opacity: 0; } 100% { opacity: 1; }
+        }
+        @keyframes death-ring {
+            0% { width: 60px; height: 60px; opacity: 1; }
+            100% { width: 140vmax; height: 140vmax; opacity: 0; }
+        }
+        @keyframes death-flash {
+            0% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        @keyframes death-text {
+            0% { transform: scale(2.2); opacity: 0; }
+            35% { transform: scale(1); opacity: 1; }
+            75% { opacity: 1; }
+            100% { transform: scale(0.9); opacity: 1; }
+        }
+        @keyframes death-fade {
+            0% { opacity: 0; }
+            45% { opacity: 0; }
+            60% { opacity: 1; }
+            100% { opacity: 1; }
+        }
+
+        /* Victory animation */
+        #victory-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 55;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+        }
+        #victory-overlay.shown { animation: victory-in 0.4s ease both; pointer-events: auto; }
+        #victory-overlay .victory-beam { position: absolute; width: 100%; height: 100%; background: radial-gradient(circle at center, rgba(0,255,157,0.35), rgba(0,60,255,0.25), transparent 70%); animation: victory-flash 2s ease-out both; }
+        #victory-overlay .victory-text {
+            position: relative;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.6rem;
+            font-weight: 900;
+            letter-spacing: 5px;
+            text-align: center;
+            z-index: 2;
+            background: linear-gradient(90deg, var(--success-color), var(--primary-color), #ffd700);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 25px rgba(0,255,157,0.7));
+            animation: victory-text 2s ease-out both;
+        }
+        #victory-overlay .victory-sub {
+            position: relative;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.15rem;
+            letter-spacing: 3px;
+            color: #bfffe6;
+            margin-top: 12px;
+            z-index: 2;
+            animation: victory-fade 2s ease-out both;
+        }
+        @keyframes victory-in { 0% { opacity: 0; } 100% { opacity: 1; } }
+        @keyframes victory-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+        @keyframes victory-text {
+            0% { transform: scale(0.5) rotate(-4deg); opacity: 0; }
+            35% { transform: scale(1.12) rotate(2deg); opacity: 1; }
+            55% { transform: scale(1) rotate(0); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes victory-fade {
+            0% { opacity: 0; }
+            50% { opacity: 0; }
+            65% { opacity: 1; }
+            100% { opacity: 1; }
+        }
 
         /* Toast notifications (achievements) */
         #toast {
@@ -684,13 +835,18 @@
         <h1>CODE DEFENDER</h1>
         <p style="letter-spacing: 3px; color: var(--primary-color);">A mission waiting for you, Commander</p>
         <div class="story-text" id="intro-story">
-            Welcome, Commander <span id="commander-name" class="highlight">Ariba Zaheer</span>. 
+            Welcome, Commander <span id="commander-name" class="highlight">Peacelover3</span>. 
             The alien armada approaches. Your squad <span id="squad-name" class="highlight">Warbringers</span> is ready.<br>
             Defend Earth, then take the fight to their homeworld with your ship <span id="ship-name" class="highlight">Urran Khatola</span>.
         </div>
         <div class="ship-selector">
             <h3>SELECT YOUR SHIP</h3>
             <div id="ship-options"></div>
+        </div>
+        <div class="difficulty-selector">
+            <h3>SELECT DIFFICULTY</h3>
+            <div id="difficulty-options"></div>
+            <div id="difficulty-desc" class="difficulty-desc"></div>
         </div>
         <div class="btn-group">
             <button onclick="Game.startCampaign()">START CAMPAIGN</button>
@@ -743,6 +899,20 @@
         </div>
     </div>
 
+    <!-- Death / Victory overlays -->
+    <div id="death-overlay">
+        <div class="death-flash"></div>
+        <div class="death-ring"></div>
+        <div class="death-text">SHIP DESTROYED</div>
+        <div class="death-sub" id="death-sub">The sector falls silent...</div>
+    </div>
+
+    <div id="victory-overlay">
+        <div class="victory-beam"></div>
+        <div class="victory-text">VICTORY</div>
+        <div class="victory-sub" id="victory-sub">The boss has been eliminated!</div>
+    </div>
+
     <!-- End Screen -->
     <div id="end-screen" class="screen interactive hidden">
         <h1 id="end-title">MISSION FAILED</h1>
@@ -785,13 +955,13 @@
             <h2>Galactic Defense Command</h2>
             <div class="cert-divider"></div>
             <p class="cert-small">This honor is conferred upon</p>
-            <div class="cert-name" id="cert-name">Ariba Zaheer</div>
+            <div class="cert-name" id="cert-name">Peacelover3</div>
             <p>Who defended humanity across the stars, conquering <span id="cert-planets">0 of 8</span> worlds,<br>
             earning a lifetime combat score of <span id="cert-score">0</span>.</p>
             <p class="cert-small">Issued <span id="cert-date"></span> · Campaign Command, Earth High Command</p>
             <div class="cert-divider"></div>
             <div id="cert-signature">- Your Commander</div>
-            <p class="cert-small">A game built for Ariba Zaheer</p>
+            <p class="cert-small">A game built for Peacelover3</p>
         </div>
         <div class="btn-group">
             <button id="print-btn" onclick="window.print()">PRINT</button>

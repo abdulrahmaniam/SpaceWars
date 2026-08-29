@@ -63,6 +63,8 @@ class ShooterGame {
         // Difficulty scale based on screen size (small screens get calmer play)
         this.speedScale = 1;
         this.hudHeight = 0;
+        this.difficultyMul = (typeof CONFIG !== 'undefined' && CONFIG.difficulties) ? CONFIG.difficulties.easy : { enemySpeed: 1, enemyHealth: 1, enemySpawnRate: 1, enemiesPerWave: 7, wavesBeforeBoss: 3, enemyDamage: 1, enemyBulletSpeed: 1, bossHealth: 1, bossSpeed: 1, bossShootRate: 1, bossDamage: 1, playerHealth: 1, powerupChance: 1, bombCount: 1 };
+        this.wavesBeforeBoss = CONFIG.wavesBeforeBoss;
         
         // Enemy bullets (fired by the boss)
         this.enemyBullets = [];
@@ -212,11 +214,14 @@ class ShooterGame {
     }
     
     startLevel(levelId) {
+        // Store current difficulty for this level
+        this.difficultyMul = (typeof Game !== 'undefined' && Game.getDifficulty) ? Game.getDifficulty() : CONFIG.difficulties.easy;
+
         this.currentLevel = levelId;
         this.menuMode = false;
         this.wave = 1;
         this.score = 0;
-        this.health = CONFIG.maxHealth;
+        this.health = Math.round(CONFIG.maxHealth * (this.difficultyMul.playerHealth || 1));
         this.bullets = [];
         this.enemyBullets = [];
         this.enemies = [];
@@ -226,7 +231,8 @@ class ShooterGame {
         this.bossActive = false;
         this.bossSpawned = false;
         this.waveEnemiesSpawned = 0;
-        this.totalEnemies = CONFIG.enemiesPerWave;
+        this.totalEnemies = (this.difficultyMul.enemiesPerWave || CONFIG.enemiesPerWave);
+        this.wavesBeforeBoss = (this.difficultyMul.wavesBeforeBoss || CONFIG.wavesBeforeBoss);
         this.levelCleared = false;
         this.combo = 0;
         this.comboTimer = 0;
@@ -234,7 +240,7 @@ class ShooterGame {
         this.invincibleUntil = 0;
         this.shakeTime = 0;
         this.shield = 0;
-        this.bombs = 1;
+        this.bombs = (this.difficultyMul.bombCount || 1);
         this.bombKeyHeld = false;
         this.flashScreen = 0;
         this.isPlaying = true;
@@ -380,7 +386,7 @@ class ShooterGame {
             if (flawlessWave) Game.bumpStat('flawlessWaves', 1);
             this.wave++;
             this.waveEnemiesSpawned = 0;
-            if (this.wave > CONFIG.wavesBeforeBoss) {
+            if (this.wave > this.wavesBeforeBoss) {
                 this.showCallout('⚠ BOSS APPROACHING ⚠');
                 this.spawnBoss();
             } else if (flawlessWave) {
@@ -388,7 +394,7 @@ class ShooterGame {
             } else {
                 this.showCallout('WAVE ' + this.wave);
             }
-        } else if (this.waveEnemiesSpawned < this.totalEnemies && now - this.lastSpawn > CONFIG.enemySpawnRate) {
+        } else if (this.waveEnemiesSpawned < this.totalEnemies && now - this.lastSpawn > CONFIG.enemySpawnRate * (this.difficultyMul.enemySpawnRate || 1)) {
             this.spawnEnemy();
             this.waveEnemiesSpawned++;
             this.lastSpawn = now;
@@ -405,7 +411,7 @@ class ShooterGame {
             bullet.y += bullet.speed;
             bullet.x += bullet.vx || 0;
             if (this.checkCollision(this.player, bullet) && !this.isInvincible()) {
-                this.takeDamage(8);
+                this.takeDamage(Math.round(8 * (this.difficultyMul.enemyDamage || 1)));
                 this.createExplosion(bullet.x, bullet.y, '#ff2a2a');
                 return false;
             }
@@ -431,7 +437,7 @@ class ShooterGame {
             
             // Check collision with player
             if (this.checkCollision(enemy, this.player) && !this.isInvincible()) {
-                this.takeDamage(10);
+                this.takeDamage(Math.round(10 * (this.difficultyMul.enemyDamage || 1)));
                 this.createExplosion(enemy.x, enemy.y, '#ff6b6b');
                 AudioSystem.playHit();
                 return false;
@@ -475,12 +481,12 @@ class ShooterGame {
                 const enraged = this.boss.health < this.boss.maxHealth * 0.5;
                 const baseInterval = enraged ? 950 : 1300;
                 const jitter = 0.75 + Math.random() * 0.5;
-                this.boss.nextShotAt = now + (baseInterval * jitter) / this.speedScale;
+                this.boss.nextShotAt = now + (baseInterval * jitter) / this.speedScale / (this.difficultyMul.bossShootRate || 1);
             }
             
             // Check collision with player
             if (this.checkCollision(this.boss, this.player) && !this.isInvincible()) {
-                this.takeDamage(CONFIG.bossDamage);
+                this.takeDamage(Math.round(CONFIG.bossDamage * (this.difficultyMul.bossDamage || 1)));
             }
             
             // Check collision with bullets
@@ -978,12 +984,13 @@ class ShooterGame {
     spawnEnemy() {
         const level = LEVELS[this.currentLevel];
         const type = level.enemyType || 'basic';
+        const m = this.difficultyMul;
         
         this.enemies.push({
             x: Math.random() * (this.canvas.width - 60) + 30,
             y: this.hudHeight - 60,
-            speed: (CONFIG.enemyBaseSpeed + (this.currentLevel * 0.5)) * this.speedScale,
-            health: CONFIG.enemyBaseHealth + Math.floor(this.currentLevel / 2),
+            speed: (CONFIG.enemyBaseSpeed + (this.currentLevel * 0.5)) * this.speedScale * (m.enemySpeed || 1),
+            health: Math.ceil((CONFIG.enemyBaseHealth + Math.floor(this.currentLevel / 2)) * (m.enemyHealth || 1)),
             wobble: type === 'pattern' ? 3 : 1,
             color: level.color || '#ff6b6b',
             type: type,
@@ -1003,8 +1010,8 @@ class ShooterGame {
             Game.bumpStat('maxCombo', 0);
         }
         
-        // Chance to drop a power-up (rarer on higher tech = more tension)
-        if (Math.random() < 0.04) {
+        // Chance to drop a power-up (rarer on higher tech = more tension, and tuned by difficulty)
+        if (Math.random() < 0.04 * (this.difficultyMul.powerupChance || 1)) {
             const roll = Math.random();
             const type = roll < 0.38 ? 'health' : roll < 0.72 ? 'rapid' : 'shield';
             this.pickups.push({
@@ -1049,9 +1056,10 @@ class ShooterGame {
         if (this.bossSpawned) return;
         this.bossSpawned = true;
         
+        const m = this.difficultyMul;
         const level = LEVELS[this.currentLevel] || {};
-        const health = Math.round(CONFIG.bossHealth * (1 + this.currentLevel * 0.45));
-        const speedBoost = 1 + this.currentLevel * 0.08;
+        const health = Math.round(CONFIG.bossHealth * (1 + this.currentLevel * 0.45) * (m.bossHealth || 1));
+        const speedBoost = (1 + this.currentLevel * 0.08) * (m.bossSpeed || 1);
         const shape = level.bossShape || 'byte';
         const color = level.bossColor || '#ff00ff';
         const radius = this.bossRadius(shape);
@@ -1070,7 +1078,7 @@ class ShooterGame {
             flash: 0,
             shotAngle: 0,
             shotTick: 0,
-            nextShotAt: Date.now() + 1400
+            nextShotAt: Date.now() + Math.round(1400 / (m.bossShootRate || 1))
         };
         this.bossActive = true;
         
@@ -1106,12 +1114,13 @@ class ShooterGame {
         const tgtY = b.y + 60;
         
         // projectile helper: angle downward-forward
+        const bSpeed = this.difficultyMul.enemyBulletSpeed || 1;
         const fire = (angle, speed) => {
             this.enemyBullets.push({
                 x: b.x,
                 y: b.y + 30,
-                vx: Math.cos(angle) * speed,
-                speed: Math.sin(angle) * speed,
+                vx: Math.cos(angle) * speed * bSpeed,
+                speed: Math.sin(angle) * speed * bSpeed,
                 isEnemy: true
             });
         };
@@ -1464,13 +1473,15 @@ class ShooterGame {
         }
         const waveFill = document.getElementById('wave-fill');
         if (waveFill) {
-            const levelProgress = ((this.wave - 1) + (this.waveEnemiesSpawned / this.totalEnemies)) / CONFIG.wavesBeforeBoss * 100;
+            const wbb = this.wavesBeforeBoss || CONFIG.wavesBeforeBoss;
+            const levelProgress = ((this.wave - 1) + (this.waveEnemiesSpawned / this.totalEnemies)) / wbb * 100;
             waveFill.style.width = `${Math.max(0, Math.min(100, levelProgress))}%`;
         }
         const waveLabel = document.querySelector('.wave-label');
         if (waveLabel) {
-            const currentWave = Math.max(1, Math.min(this.wave, CONFIG.wavesBeforeBoss));
-            waveLabel.textContent = `WAVE ${currentWave}/${CONFIG.wavesBeforeBoss}`;
+            const wbb = this.wavesBeforeBoss || CONFIG.wavesBeforeBoss;
+            const currentWave = Math.max(1, Math.min(this.wave, wbb));
+            waveLabel.textContent = `WAVE ${currentWave}/${wbb}`;
         }
     }
     
