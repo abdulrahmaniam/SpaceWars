@@ -320,7 +320,7 @@ const PuzzleSystem = {
             AudioSystem.playPuzzleCorrect();
             return true;
         } else {
-            feedback.textContent = '❌ WRONG! Try again or use a hint!';
+            feedback.textContent = '❌ WRONG! Try again  :)';
             feedback.className = 'feedback incorrect';
             AudioSystem.playPuzzleWrong();
             return false;
