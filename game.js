@@ -31,11 +31,76 @@ const Game = {
         this.shooter = new ShooterGame(canvas);
         this.shooter.startMenu();
         this.loadGame();
+        this.loadProfile();
         this.updateMainMenu();
         this.renderShipSelector();
         this.renderDifficultySelector();
         this.setupEventListeners();
         this.updatePlanetStatus();
+
+        // Onboarding: ask for the Commander's identity on first visit only.
+        // If a profile is already cached in the browser, skip straight to menu.
+        const onboard = document.getElementById('onboarding-screen');
+        if (this.hasProfile) {
+            this.hideAllScreens();
+            document.getElementById('main-menu').classList.remove('hidden');
+        } else if (onboard) {
+            this.hideAllScreens();
+            onboard.classList.remove('hidden');
+            const first = document.getElementById('input-commander');
+            if (first) setTimeout(() => first.focus(), 300);
+        }
+    },
+
+    hasProfile: false,
+
+    loadProfile() {
+        const saved = localStorage.getItem(CONFIG.profileKey);
+        if (saved) {
+            try {
+                const data = JSON.parse(saved);
+                const cfg = CONFIG.playerConfig;
+                if (data) {
+                    if (data.commanderName) cfg.commanderName = data.commanderName;
+                    if (data.squadName) cfg.squadName = data.squadName;
+                    if (data.shipName) cfg.shipName = data.shipName;
+                    this.hasProfile = true;
+                }
+            } catch (e) {
+                this.hasProfile = false;
+            }
+        }
+    },
+
+    saveProfile() {
+        try {
+            localStorage.setItem(CONFIG.profileKey, JSON.stringify(CONFIG.playerConfig));
+            this.hasProfile = true;
+        } catch (e) {
+            this.hasProfile = false;
+        }
+    },
+
+    completeOnboarding() {
+        const nameEl = document.getElementById('input-commander');
+        const squadEl = document.getElementById('input-squad');
+        const shipEl = document.getElementById('input-ship');
+        const cfg = CONFIG.playerConfig;
+
+        const commander = nameEl && nameEl.value.trim() ? nameEl.value.trim() : 'Recruit';
+        const squad = squadEl && squadEl.value.trim() ? squadEl.value.trim() : 'Unassigned';
+        const ship = shipEl && shipEl.value.trim() ? shipEl.value.trim() : 'Unassigned';
+
+        if (cfg) {
+            cfg.commanderName = commander;
+            cfg.squadName = squad;
+            cfg.shipName = ship;
+        }
+        this.saveProfile();
+        this.updateMainMenu();
+        this.hideAllScreens();
+        document.getElementById('main-menu').classList.remove('hidden');
+        AudioSystem.playVictory();
     },
 
     updateMainMenu() {
@@ -46,9 +111,9 @@ const Game = {
             ship: document.getElementById('ship-name')
         };
         
-        if (els.commander) els.commander.textContent = config.commanderName || 'peacelover3';
-        if (els.squad) els.squad.textContent = config.squadName || 'Warbringers';
-        if (els.ship) els.ship.textContent = config.shipName || 'Urran Khatola';
+        if (els.commander) els.commander.textContent = config.commanderName || 'Recruit';
+        if (els.squad) els.squad.textContent = config.squadName || 'Unassigned';
+        if (els.ship) els.ship.textContent = config.shipName || 'Unassigned';
     },
 
     setupEventListeners() {
@@ -92,8 +157,16 @@ const Game = {
         if (levelId >= LEVELS.length) levelId = LEVELS.length - 1;
         
         const level = LEVELS[levelId];
+        const cfg = CONFIG.playerConfig || {};
+        const commander = cfg.commanderName || 'Recruit';
+        const squad = cfg.squadName || 'Unassigned';
+        const ship = cfg.shipName || 'Unassigned';
+        const briefing = level.briefing
+            .replace(/\{\{COMMANDER\}\}/g, commander)
+            .replace(/\{\{SQUAD\}\}/g, squad)
+            .replace(/\{\{SHIP\}\}/g, ship);
         document.getElementById('level-title').textContent = `${level.name} - ${level.concept}`;
-        document.getElementById('briefing-text').innerHTML = level.briefing;
+        document.getElementById('briefing-text').innerHTML = briefing;
         document.getElementById('concept-name').textContent = level.concept;
         document.getElementById('concept-desc').textContent = level.description;
         

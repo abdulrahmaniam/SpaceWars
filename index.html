@@ -841,6 +841,89 @@
             #cert-screen .btn-group { display: none; }
             #cert-screen #cert-paper { box-shadow: none; border-color: #8a6d3b; }
         }
+
+        /* Onboarding - Cortana */
+        #onboarding-screen { display: flex; flex-direction: column; align-items: center; }
+        .cortana-avatar {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            margin: 10px auto 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .cortana-ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: conic-gradient(from 0deg, var(--primary-color), var(--secondary-color), var(--primary-color));
+            opacity: 0.5;
+            animation: cortana-spin 6s linear infinite;
+            filter: blur(6px);
+        }
+        .cortana-ring::after {
+            content: '';
+            position: absolute;
+            inset: 12px;
+            border-radius: 50%;
+            background: var(--bg-dark);
+        }
+        .cortana-core {
+            position: relative;
+            font-size: 3rem;
+            z-index: 2;
+            filter: drop-shadow(0 0 15px var(--primary-color));
+            animation: cortana-pulse 2s ease-in-out infinite;
+        }
+        @keyframes cortana-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes cortana-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+        .cortana-chat {
+            max-width: 560px;
+            background: rgba(0, 20, 40, 0.7);
+            border: 1px solid var(--primary-color);
+            border-left: 4px solid var(--primary-color);
+            border-radius: 8px;
+            padding: 14px 18px;
+            font-size: 1.05rem;
+            color: #dff;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .cortana-form {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 24px;
+        }
+        .cortana-form label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.72rem;
+            letter-spacing: 2px;
+            color: var(--secondary-color);
+            margin-top: 10px;
+            text-transform: uppercase;
+        }
+        .cortana-form input {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.15rem;
+            color: #fff;
+            background: rgba(0, 20, 40, 0.7);
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            border-radius: 6px;
+            padding: 12px 14px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .cortana-form input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.35);
+        }
+        .cortana-form input::placeholder { color: rgba(255,255,255,0.3); }
     </style>
 </head>
 <body>
@@ -883,14 +966,35 @@
         <div id="toast"></div>
     </div>
 
+    <!-- Onboarding - Cortana Assistant -->
+    <div id="onboarding-screen" class="screen interactive hidden">
+        <div class="cortana-avatar">
+            <div class="cortana-ring"></div>
+            <div class="cortana-core">🤖</div>
+        </div>
+        <h2 style="color: var(--primary-color); letter-spacing: 6px;">SYSTEM BOOT</h2>
+        <p class="cortana-chat" id="cortana-chat">Scanning for new Commander... Please identify yourself, Commander.</p>
+        <div class="cortana-form">
+            <label for="input-commander">Your Callsign / Name</label>
+            <input type="text" id="input-commander" maxlength="24" placeholder="e.g. peacelover3" autocomplete="off">
+            <label for="input-squad">Squad Name</label>
+            <input type="text" id="input-squad" maxlength="24" placeholder="e.g. Warbringers" autocomplete="off">
+            <label for="input-ship">Ship Name</label>
+            <input type="text" id="input-ship" maxlength="24" placeholder="e.g. Urran Khatola" autocomplete="off">
+        </div>
+        <div class="btn-group">
+            <button id="onboarding-continue" onclick="Game.completeOnboarding()">ENTER THE FLEET</button>
+        </div>
+    </div>
+
     <!-- Main Menu -->
     <div id="main-menu" class="screen interactive">
         <h1>CODE DEFENDER</h1>
         <p style="letter-spacing: 3px; color: var(--primary-color);">A mission waiting for you, Commander</p>
         <div class="story-text" id="intro-story">
-            Welcome, Commander <span id="commander-name" class="highlight">peacelover3</span>. 
-            The alien armada approaches. Your squad <span id="squad-name" class="highlight">Warbringers</span> is ready.<br>
-            Defend Earth, then take the fight to their homeworld with your ship <span id="ship-name" class="highlight">Urran Khatola</span>.
+            Welcome, Commander <span id="commander-name" class="highlight">Recruit</span>. 
+            The alien armada approaches. Your squad <span id="squad-name" class="highlight">Unassigned</span> is ready.<br>
+            Defend Earth, then take the fight to their homeworld with your ship <span id="ship-name" class="highlight">Unassigned</span>.
         </div>
         <div class="ship-selector">
             <h3>SELECT YOUR SHIP</h3>
@@ -1008,13 +1112,13 @@
             <h2>Galactic Defense Command</h2>
             <div class="cert-divider"></div>
             <p class="cert-small">This honor is conferred upon</p>
-            <div class="cert-name" id="cert-name">peacelover3</div>
+            <div class="cert-name" id="cert-name">Recruit</div>
             <p>Who defended humanity across the stars, conquering <span id="cert-planets">0 of 8</span> worlds,<br>
             earning a lifetime combat score of <span id="cert-score">0</span>.</p>
             <p class="cert-small">Issued <span id="cert-date"></span> · Campaign Command, Earth High Command</p>
             <div class="cert-divider"></div>
             <div id="cert-signature">- Your Commander</div>
-            <p class="cert-small">A game built for peacelover3</p>
+            <p class="cert-small">A game built for you, Commander</p>
         </div>
         <div class="btn-group">
             <button id="print-btn" onclick="window.print()">PRINT</button>
